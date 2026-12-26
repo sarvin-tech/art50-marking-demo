@@ -1,0 +1,7 @@
+c2pa-python==0.39.2
+cryptography>=43
+numpy>=2.0
+PyWavelets>=1.6
+pillow>=10.4
+fastapi>=0.115
+python-multipart>=0.0.9

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EU AI Act Article 50 Marking Demo</title>
+<meta name="description" content="Open-source demo: AI chatbot disclosure, C2PA signed provenance, an invisible image watermark and a verify page. Test certificate only.">
+<style>
+  :root { --ink:#16181d; --muted:#5b6170; --line:#dfe2e8; --bg:#f7f8fa; --card:#fff; --accent:#2f4bd8; --ok:#1d7a46; --bad:#b3261e; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header, main, footer { max-width:880px; margin:0 auto; padding:0 20px; }
+  header { padding-top:32px; }
+  h1 { font-size:1.7rem; margin:0 0 6px; }
+  h2 { font-size:1.2rem; margin:0 0 10px; }
+  p.lead { color:var(--muted); margin:0 0 14px; }
+  .test-banner { background:#fff4d6; border:1px solid #f0d58a; color:#5a4100; padding:10px 14px; border-radius:8px; font-size:.92rem; }
+  nav[role=tablist] { display:flex; gap:6px; margin:22px 0 0; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); background:var(--card); padding:9px 16px; border-radius:8px 8px 0 0; cursor:pointer; font:inherit; }
+  nav button[aria-selected=true] { border-bottom-color:var(--card); font-weight:600; color:var(--accent); }
+  section.panel { background:var(--card); border:1px solid var(--line); border-radius:0 10px 10px 10px; padding:22px; margin-bottom:24px; }
+  section.panel[hidden] { display:none; }
+  .ai-notice { display:flex; gap:10px; align-items:flex-start; border:1px solid #c9d3ff; background:#eef2ff; padding:12px 14px; border-radius:8px; margin-bottom:14px; }
+  .ai-notice strong { display:block; }
+  .chat-log { border:1px solid var(--line); border-radius:8px; min-height:160px; max-height:360px; overflow:auto; padding:12px; margin-bottom:12px; background:#fcfcfd; }
+  .msg { margin:0 0 12px; }
+  .msg .who { font-size:.8rem; color:var(--muted); }
+  .badge { display:inline-block; font-size:.72rem; font-weight:600; padding:1px 7px; border-radius:999px; background:#e7ebff; color:#22339e; margin-left:6px; vertical-align:middle; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  input[type=text], textarea { flex:1; min-width:200px; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:8px; }
+  textarea { width:100%; min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85rem; }
+  button.primary { background:var(--accent); color:#fff; border:0; padding:9px 18px; border-radius:8px; font:inherit; cursor:pointer; }
+  button.primary:disabled { opacity:.55; cursor:wait; }
+  a.small, button.link { font-size:.88rem; color:var(--accent); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; font-family:inherit; }
+  figure { margin:14px 0 0; }
+  figure img { max-width:100%; width:384px; border-radius:8px; border:1px solid var(--line); display:block; }
+  figcaption { font-size:.88rem; color:var(--muted); margin-top:6px; }
+  .report { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+  .report ul { padding-left:20px; margin:6px 0 10px; }
+  .report li.ok { color:var(--ok); } .report li.bad { color:var(--bad); } .report li.warn { color:var(--warn); }
+  details pre { background:#f2f3f6; padding:10px; border-radius:8px; overflow:auto; font-size:.78rem; max-height:300px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  footer { color:var(--muted); font-size:.88rem; padding-bottom:40px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>EU AI Act Article 50 – marking demo</h1>
+  <p class="lead">A small open-source reference for the technical side of Article 50: a chatbot AI disclosure, signed C2PA provenance on generated images, a C2PA-style signed record for generated text, an invisible image watermark, and a page that checks a file for all of them.</p>
+  <p class="test-banner"><strong>Test setup.</strong> Everything here is signed with a public <em>test</em> certificate that anyone can reproduce, so a valid signature proves the marking works, not who made the file. There is no AI model in this demo: outputs come from a small stand-in generator. Not legal advice.</p>
+</header>
+
+<main>
+  <nav role="tablist" aria-label="Demo sections">
+    <button role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">1. Chatbot disclosure</button>
+    <button role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">2. Mark an image</button>
+    <button role="tab" id="tab-verify" aria-controls="panel-verify" aria-selected="false">3. Verify a file</button>
+  </nav>
+
+  <section class="panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+    <div class="ai-notice" role="note" aria-label="AI disclosure">
+      <span aria-hidden="true">🤖</span>
+      <div><strong>You are chatting with an AI system, not a person.</strong>
+      <span id="disclosure-text" class="muted">Answers are generated automatically and are marked as AI-generated.</span></div>
+    </div>
+    <div class="chat-log" id="chat-log" aria-live="polite" aria-label="Conversation"></div>
+    <form class="row" id="chat-form">
+      <label for="chat-input" class="sr-only">Your message</label>
+      <input type="text" id="chat-input" maxlength="500" placeholder="Ask something…" required>
+      <button class="primary" type="submit">Send</button>
+    </form>
+    <p class="muted">Each reply comes with a signed provenance record (download it under the reply, then check it on the Verify tab).</p>
+  </section>
+
+  <section class="panel" id="panel-image" role="tabpanel" aria-labelledby="tab-image" hidden>
+    <h2>Generate and mark an image</h2>
+    <form class="row" id="image-form">
+      <label for="image-prompt" class="sr-only">Prompt</label>
+      <input type="text" id="image-prompt" maxlength="200" placeholder="Prompt, e.g. a quiet harbour at dusk" required>
+      <button class="primary" type="submit">Generate</button>
+    </form>
+    <p class="muted">The stand-in generator draws an abstract picture. The pipeline then adds an invisible watermark and attaches a signed C2PA manifest that declares the image AI-generated.</p>
+    <div id="image-out"></div>
+  </section>
+
+  <section class="panel" id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
+    <h2>Check an image</h2>
+    <form class="row" id="verify-image-form">
+      <label for="verify-file" class="sr-only">Image file</label>
+      <input type="file" id="verify-file" accept="image/png,image/jpeg,image/webp" required>
+      <button class="primary" type="submit">Check image</button>
+    </form>
+    <p class="muted">Try the image from tab 2, then a screenshot or a re-saved JPEG of it: the metadata is usually lost, the watermark usually is not.</p>
+    <div id="verify-image-out"></div>
+
+    <h2 style="margin-top:28px">Check a text reply</h2>
+    <form id="verify-text-form">
+      <label for="verify-text">Text</label>
+      <textarea id="verify-text" required></textarea>
+      <label for="verify-sidecar">Provenance record (JSON)</label>
+      <textarea id="verify-sidecar" required></textarea>
+      <button class="primary" type="submit">Check text</button>
+    </form>
+    <div id="verify-text-out"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Open source (MIT): <a href="https://github.com/sarvin-tech/art50-marking-demo">github.com/sarvin-tech/art50-marking-demo</a>. Built by <a href="https://asamentis.com/eu-ai-act-article-50-marking/">ASAMENTIS</a>, which builds this for AI products as a fixed-price service. Uploaded files are processed in memory and not stored.</p>
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const tabs = [...document.querySelectorAll('[role=tab]')];
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(o => { o.setAttribute('aria-selected', o === t); document.getElementById(o.getAttribute('aria-controls')).hidden = o !== t; });
+}));
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail ? (typeof body.detail === 'string' ? body.detail : 'Invalid input') : 'Request failed (' + r.status + ')');
+  return body;
+}
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function classify(line) {
+  if (/NOT|not trusted|No C2PA|No invisible|differs|damaged|no watermark/i.test(line)) return /TEST|no watermark|not trusted/i.test(line) ? 'warn' : 'bad';
+  return 'ok';
+}
+function renderReport(el, rep) {
+  el.innerHTML = '<div class="report"><strong>Result</strong><ul>' +
+    rep.summary.map(l => `<li class="${classify(l)}">${esc(l)}</li>`).join('') +
+    '</ul><details><summary>Full report (JSON)</summary><pre>' + esc(JSON.stringify(rep, null, 2)) + '</pre></details></div>';
+}
+
+let lastReplies = [];
+$('#chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('#chat-input'), log = $('#chat-log'), btn = e.target.querySelector('button');
+  const text = input.value.trim(); if (!text) return;
+  log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="who">You</div>${esc(text)}</div>`);
+  input.value = ''; btn.disabled = true;
+  try {
+    const r = await api('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:text})});
+    const i = lastReplies.push(r) - 1;
+    log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="who">Assistant <span class="badge" aria-label="AI-generated reply">AI-generated</span></div>${esc(r.reply)}<br><button class="link" data-i="${i}" data-act="dl">Download provenance record</button> · <button class="link" data-i="${i}" data-act="check">Check it</button></div>`);
+  } catch (err) {
+    log.insertAdjacentHTML('beforeend', `<div class="msg"><em>${esc(err.message)}</em></div>`);
+  } finally { btn.disabled = false; log.scrollTop = log.scrollHeight; }
+});
+$('#chat-log').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const r = lastReplies[+b.dataset.i];
+  if (b.dataset.act === 'dl') download('reply-provenance.json', new Blob([JSON.stringify(r.provenance, null, 2)], {type:'application/json'}));
+  else { $('#verify-text').value = r.reply; $('#verify-sidecar').value = JSON.stringify(r.provenance, null, 2); $('#tab-verify').click(); $('#verify-text').scrollIntoView({behavior:'smooth'}); }
+});
+
+$('#image-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button'), out = $('#image-out'); btn.disabled = true; out.innerHTML = '<p class="muted">Generating and signing…</p>';
+  try {
+    const r = await api('/api/generate-image', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt: $('#image-prompt').value})});
+    const bytes = Uint8Array.from(atob(r.png_base64), c => c.charCodeAt(0));
+    const blob = new Blob([bytes], {type:'image/png'}); const url = URL.createObjectURL(blob);
+    out.innerHTML = `<figure><img src="${url}" alt="AI-generated abstract image (demo output)"><figcaption><span class="badge">AI-generated</span> Watermark id <code>${esc(r.watermark_id)}</code> · ${Math.round(r.bytes/1024)} KB PNG with signed C2PA manifest</figcaption></figure><p><button class="primary" id="dl-img">Download image</button></p>`;
+    $('#dl-img').onclick = () => download('ai-output-' + r.watermark_id + '.png', blob);
+  } catch (err) { out.innerHTML = `<p>${esc(err.message)}</p>`; }
+  finally { btn.disabled = false; }
+});
+
+$('#verify-image-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = $('#verify-file').files[0], out = $('#verify-image-out'); if (!f) return;
+  const fd = new FormData(); fd.append('file', f);
+  out.innerHTML = '<p class="muted">Checking…</p>';
+  try { renderReport(out, await api('/api/verify/image', {method:'POST', body: fd})); }
+  catch (err) { out.innerHTML = `<p>${esc(err.message)}</p>`; }
+});
+
+$('#verify-text-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = $('#verify-text-out'); let sidecar;
+  try { sidecar = JSON.parse($('#verify-sidecar').value); } catch { out.innerHTML = '<p>The provenance record is not valid JSON.</p>'; return; }
+  try { renderReport(out, await api('/api/verify/text', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('#verify-text').value, sidecar})})); }
+  catch (err) { out.innerHTML = `<p>${esc(err.message)}</p>`; }
+});
+</script>
+</body>
+</html>
