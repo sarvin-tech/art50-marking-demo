@@ -22,7 +22,7 @@ Article 50 of the EU AI Act (Regulation (EU) 2024/1689):
 5. **Verify page**: upload an image (or paste a text reply plus its record)
    and get a plain-language report of every mark found.
 
-**Live demo:** LIVE_URL
+**Live demo:** <https://art50-marking-demo.vercel.app/>
 
 > **Test certificate only.** Everything is signed with a public test
 > certificate derived from fixed seeds in `art50/certs.py`. Anyone can
